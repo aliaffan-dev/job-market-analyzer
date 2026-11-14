@@ -108,3 +108,18 @@ contents (95 files) listed for owner review; raw CSV, DuckDB files, `.venv`, `.e
 1. Approve and create the first commit.
 2. Push to GitHub and deploy to Streamlit Community Cloud — only after explicit approval.
 3. Optional: CI workflow (pytest + ruff), negation handling in skill extraction, dark-mode-specific chart steps.
+
+## Phase 8 — Publication (2026-11-14, each step approved by the owner)
+- Commit `5cdd998` "Initial release: JobScope AI-Powered Job Market Analyzer" (102 files),
+  author aliaffan-dev; pushed to https://github.com/aliaffan-dev/job-market-analyzer (`main`,
+  normal push to an empty remote).
+- Deployed by the owner to Streamlit Community Cloud on **Python 3.11**:
+  https://job-market-analyzer-cfbthyiqf47cx5happ5mhti.streamlit.app/
+- Pre-check: all pins resolve to Linux cp311 wheels. Live check (browser): all 9 pages load with no
+  errors; Overview 78,460 postings / median $117,015; Salary model MAE $27,323, R² 0.33 (matches
+  docs); skill-gap extraction works. Not exercised live: resume upload, CSV import.
+- Docs updated: live URL, Python 3.10–3.11 support note.
+
+### Remaining (optional)
+- Run the test suite on Python 3.11 (only 3.10 tested locally) — e.g. a GitHub Actions matrix.
+- Negation handling in skill extraction; dark-mode-specific chart steps.

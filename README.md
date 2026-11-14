@@ -5,8 +5,9 @@ locations and personal skill gaps. Every number traces back to a documented, tes
 and the "AI" is **explainable classical NLP and machine learning**: rule-based skill extraction,
 TF-IDF and a cross-validated regression model. No LLMs, API keys or paid services are involved.
 
-> **Status:** runs locally; tests and lint pass (see [Testing](#testing)). The app has **not** been
-> deployed yet. The [Deployment](#deployment-streamlit-community-cloud) section shows how to deploy it.
+> **Live demo:** [Open JobScope on Streamlit Cloud](https://job-market-analyzer-cfbthyiqf47cx5happ5mhti.streamlit.app/) (Streamlit Community Cloud, 10% data sample, Python 3.11).
+> Verified working on 2026-11-14. Tests and lint pass (see [Testing](#testing)). The app may take a
+> few seconds to wake up if it has been idle.
 
 ---
 
@@ -83,7 +84,7 @@ job-market-analyzer/
 
 ## Technology stack
 
-Python 3.10 · Streamlit 1.65 · pandas 2.3 · NumPy 2.2 · scikit-learn 1.7 · Plotly 7.1 ·
+Python 3.10–3.11 · Streamlit 1.65 · pandas 2.3 · NumPy 2.2 · scikit-learn 1.7 · Plotly 7.1 ·
 DuckDB 1.5 · PyArrow · PyYAML · pypdf · python-docx · pytest 9 · Ruff. Exact pins are in
 `requirements.txt` and `requirements-dev.txt`.
 
@@ -105,7 +106,7 @@ DuckDB 1.5 · PyArrow · PyYAML · pypdf · python-docx · pytest 9 · Ruff. Exa
 See [docs/DATASET.md](docs/DATASET.md) for provenance and checksums, and
 [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) for every column and rule.
 
-## Setup (Python 3.10.11)
+## Setup (Python 3.10 or 3.11)
 
 ```bash
 git clone <your-repo-url> job-market-analyzer
@@ -185,21 +186,32 @@ Details, formulas and measured results are in [docs/METHODS.md](docs/METHODS.md)
 
 ## Deployment (Streamlit Community Cloud)
 
-Ready, but **not yet deployed**. These checks were run on 2026-11-14:
+**Deployed** on Python 3.11: [job-market-analyzer…streamlit.app](https://job-market-analyzer-cfbthyiqf47cx5happ5mhti.streamlit.app/).
 
-* All pinned requirements resolve to prebuilt Linux (manylinux x86_64) wheels for CPython 3.10.
+The live app was checked in a browser on 2026-11-14:
+* All 9 pages loaded without errors, and the first load built the sample database automatically.
+* The Overview showed 78,460 postings and the Salary model showed MAE $27,323 and R² 0.33,
+  matching `docs/METHODS.md`.
+* The skill gap analyzer extracted pasted skills and ranked the roles.
+
+Resume upload and CSV import were tested locally but not on the public deployment.
+
+Checks run before deploying:
+
+* All pinned requirements resolve to prebuilt Linux (manylinux x86_64) wheels for CPython 3.10 and 3.11.
 * The entry point `app.py` runs from a copy containing exactly the repository files, with no
   databases or raw data. On first run it built the sample database from `data/sample/` in about 11 s,
   every page loaded without errors, and the Salary model page reproduced the documented sample metrics.
 * All paths are resolved relative to the project root (`jobscope/config.py`), and no secrets are
   required. `.streamlit/config.toml` sets the theme, a 300 MB upload limit and disables usage stats.
 
-To deploy:
+To deploy your own copy:
 
 1. Push the repository to GitHub. The sample data in `data/sample/` is committed; `data/raw/` and
    `data/processed/` are ignored.
 2. On [share.streamlit.io](https://share.streamlit.io), create an app from the repo with
-   **Main file path:** `app.py`, and pick **Python 3.10** under *Advanced settings*.
+   **Main file path:** `app.py`, and pick **Python 3.10 or 3.11** under *Advanced settings*
+   (the live app uses 3.11; the test suite runs on 3.10).
 3. Dependencies install from `requirements.txt`. No secrets are needed.
 4. On first load the app builds the sample database (about 10 s).
 
