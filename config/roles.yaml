@@ -1,0 +1,25 @@
+# Rules used ONLY when an input dataset has no role column. Evaluated top-to-bottom against
+# the lower-cased job title; first match wins. Patterns are Python regexes.
+# The data_jobs dataset ships its own standardised role (`job_title_short`), which is used as-is.
+roles:
+  - {role: Machine Learning Engineer, patterns: ['machine learning engineer', '\bml engineer', '\bmlops\b', '\bai engineer']}
+  - {role: Senior Data Scientist, patterns: ['(senior|sr\.?|lead|principal|staff)\b.*data scien']}
+  - {role: Data Scientist, patterns: ['data scien']}
+  - {role: Senior Data Engineer, patterns: ['(senior|sr\.?|lead|principal|staff)\b.*data engineer']}
+  - {role: Data Engineer, patterns: ['data engineer', '\betl\b.*(developer|engineer)']}
+  - {role: Senior Data Analyst, patterns: ['(senior|sr\.?|lead|principal|staff)\b.*data analyst']}
+  - {role: Data Analyst, patterns: ['data analyst', 'analytics analyst', '\bbi analyst', 'reporting analyst']}
+  - {role: Business Analyst, patterns: ['business analyst', 'business systems analyst']}
+  - {role: Cloud Engineer, patterns: ['cloud engineer', 'cloud architect', 'devops engineer']}
+  - {role: Software Engineer, patterns: ['software engineer', 'software developer', 'backend', 'back-end', 'full stack', 'full-stack']}
+
+# Seniority is inferred from title keywords when the dataset has no experience-level column.
+# Evaluated top-to-bottom; first match wins. Labels are prefixed "(inferred)" nowhere — the
+# `experience_source` column records whether a level was reported or inferred.
+seniority:
+  - {level: Intern, patterns: ['\bintern(ship)?\b', '\btrainee\b', '\bpraktikant', '\bstagiaire\b', '\bwerkstudent']}
+  - {level: Junior, patterns: ['\bjunior\b', '\bjr\.?\b', '\bentry[- ]level\b', '\bgraduate\b', '\bassociate\b']}
+  - {level: Manager / Director, patterns: ['\bmanager\b', '\bdirector\b', '\bhead of\b', '\bvp\b', '\bvice president\b', '\bchief\b']}
+  - {level: Lead / Principal, patterns: ['\blead\b', '\bprincipal\b', '\bstaff\b', '\barchitect\b']}
+  - {level: Senior, patterns: ['\bsenior\b', '\bsr\.?\b', '\bexpert\b', '\biii\b', '\biv\b']}
+  - {level: Mid-level, patterns: ['\bmid[- ]level\b', '\bintermediate\b', '\bii\b']}

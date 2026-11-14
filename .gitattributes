@@ -1,0 +1,5 @@
+# Normalise text files to LF in the repository; mark binary data explicitly.
+* text=auto eol=lf
+*.parquet binary
+*.png binary
+*.duckdb binary

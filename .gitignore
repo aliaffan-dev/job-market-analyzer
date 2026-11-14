@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets / local config
+.env
+.streamlit/secrets.toml
+
+# Data: raw and processed data are reproducible via scripts/ and are NOT committed.
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# Uploaded resumes must never be stored or committed
+uploads/
+*.resume.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

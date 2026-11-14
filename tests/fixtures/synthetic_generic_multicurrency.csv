@@ -1,0 +1,10 @@
+Job Title,Employer,City,Country,Remote,Job Type,Seniority,Date Posted,Min Salary,Max Salary,Pay Period,Currency,Skills
+Data Scientist,Synthetic Co A,Munich,Germany,no,full time,Senior,2023-05-01,60000,80000,yearly,EUR,Python; SQL; PyTorch
+Data Scientist,Synthetic Co B,Hamburg,Germany,yes,full time,,2023-05-02,70000,90000,yearly,EUR,Python | Spark
+Data Analyst,Synthetic Co C,Manchester,United Kingdom,no,part time,Entry level,2023-05-03,30000,35000,annual,GBP,"Excel, SQL, Power BI"
+ML Engineer,Synthetic Co D,"Boston, MA",USA,no,contract,,2023-05-04,,,,,"Python, Kubernetes, Docker"
+Data Engineer,Synthetic Co E,Toronto,Canada,no,full time,,not a date,abc,100000,yearly,CAD,"Python, Airflow"
+Data Analyst,Synthetic Co F,"Austin, TX",United States,no,full time,,2023-05-06,90000,70000,year,USD,SQL
+Software Engineer,Synthetic Co G,Remote,United States,,full time,,2023-05-07,50,,hour,USD,"Go, Rust"
+Data Analyst,Synthetic Co H,Delhi,India,no,full time,,2023-05-08,900000,1100000,yearly,INR,Excel
+Data Analyst,Synthetic Co I,"Austin, TX",United States,no,full time,,2023-05-09,1,2,year,USD,SQL

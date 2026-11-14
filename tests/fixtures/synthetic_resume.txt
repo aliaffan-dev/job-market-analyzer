@@ -1,0 +1,5 @@
+SYNTHETIC RESUME — Alex Example (fictional person)
+Data analyst with 3 years of experience. I excel at communication.
+Skills: Python, R, SQL, Tableau, Microsoft Excel
+Tools: Git / Docker
+I will go to great lengths to deliver.

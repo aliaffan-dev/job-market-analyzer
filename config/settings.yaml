@@ -1,0 +1,58 @@
+# JobScope application settings. Paths are relative to the project root.
+app:
+  title: "JobScope"
+  subtitle: "AI-Powered Job Market Analyzer"
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  sample_dir: data/sample
+  taxonomy: config/skills_taxonomy.yaml
+  roles: config/roles.yaml
+
+dataset:
+  # Primary public dataset (see docs/DATASET.md for provenance and license).
+  name: data_jobs
+  url: https://huggingface.co/datasets/lukebarousse/data_jobs/resolve/main/data_jobs.csv
+  page: https://huggingface.co/datasets/lukebarousse/data_jobs
+  license: Apache-2.0
+  sha256: 635241ed09ccee18bdae1f83b45f26d6759e0aa2513c529f6190e9054062436c
+  raw_filename: data_jobs.csv
+  sample_filename: data_jobs_sample.parquet
+  sample_fraction: 0.10
+  sample_seed: 42
+
+salary:
+  # Conversion factors used ONLY to produce *estimated* annual figures from non-annual
+  # reported pay. Estimated values are always labelled as such.
+  annualization_factors:
+    hour: 2080   # 40 h x 52 weeks
+    day: 260     # 5 days x 52 weeks
+    week: 52
+    month: 12
+    year: 1
+  plausible_annual_min: 5000
+  plausible_annual_max: 2000000
+  # The plausibility range is only meaningful for these currencies (e.g. not for JPY/INR).
+  plausibility_currencies: [USD, EUR, GBP, CAD, AUD, CHF]
+  # Minimum number of salary observations before a group statistic is displayed.
+  min_group_size: 10
+
+currency:
+  # The source dataset has NO currency column. Currency is inferred ONLY where it is
+  # defensible (postings located in the United States). Everything else is "UNKNOWN"
+  # and is excluded from cross-group salary comparisons.
+  inferred_by_country:
+    United States: USD
+
+analysis:
+  top_n_skills: 20
+  core_skill_share: 0.30     # skill in >=30% of a role's postings = core skill
+  common_skill_share: 0.10   # 10-30% = common skill; below = niche
+  explorer_page_size: 50
+  explorer_candidate_limit: 5000
+
+upload:
+  max_csv_mb: 300
+  max_resume_mb: 5
+  allowed_resume_types: [pdf, docx, txt]

@@ -1,0 +1,387 @@
+# JobScope skill taxonomy (maintained by hand — edit freely, then re-run the pipeline).
+#
+# Each skill key is the canonical skill id used everywhere in the app.
+#   name            Display name.
+#   category        One of the keys under `categories`.
+#   aliases         Phrases matched case-insensitively in free text AND used to normalise
+#                   skill tokens coming from datasets (e.g. "golang" -> go).
+#   ambiguous       true  => the id / display name is a common English word or a single
+#                   letter. In free text it is NOT matched on its own; it is only accepted via
+#                   `aliases` or via `context_terms` (see below).
+#   context_terms   Case-sensitive bare forms (e.g. "R", "Go") accepted in free text only when
+#                   they appear in a list next to another confidently detected skill
+#                   (e.g. "Python, R, SQL"). See jobscope/nlp/extractor.py.
+#   exclude_patterns  Case-insensitive regexes; a candidate match whose following text matches
+#                   one of these is rejected (e.g. "excel at").
+#   source_quality  "low" marks dataset tokens that are frequently false positives in the
+#                   source data (e.g. "flow", "wire"). Analytics can hide them.
+
+categories:
+  programming: Programming languages
+  databases: Databases
+  cloud: Cloud & data platforms
+  data_engineering: Data engineering & big data
+  ml_ai: Machine learning & AI
+  data_libraries: Data analysis & visualisation libraries
+  bi_tools: BI & analytics tools
+  office: Office & spreadsheets
+  devops: DevOps & version control
+  os: Operating systems
+  web: Web & app frameworks
+  collaboration: Collaboration & project tools
+  compliance: Compliance & governance
+  uncategorized: Uncategorised
+
+skills:
+  # ---------------------------------------------------------------- programming
+  python: {name: Python, category: programming, aliases: [python3, python 3]}
+  sql: {name: SQL, category: programming, aliases: [structured query language]}
+  r:
+    name: R
+    category: programming
+    ambiguous: true
+    aliases: [r programming, r language, rstudio, r studio, r/shiny]
+    context_terms: [R]
+  java: {name: Java, category: programming, aliases: [java 8, java 11, java 17, core java]}
+  sas:
+    name: SAS
+    category: bi_tools
+    ambiguous: true
+    aliases: [sas programming, sas base, base sas, sas enterprise guide, sas/stat, sas viya]
+    context_terms: [SAS]
+  scala: {name: Scala, category: programming}
+  nosql: {name: NoSQL, category: databases, aliases: [no-sql, no sql]}
+  go:
+    name: Go
+    category: programming
+    ambiguous: true
+    aliases: [golang, go language, go lang]
+    context_terms: [Go]
+  javascript: {name: JavaScript, category: programming, aliases: [java script, ecmascript, es6]}
+  c++: {name: C++, category: programming, aliases: [cpp, c plus plus]}
+  c#: {name: C#, category: programming, aliases: [c sharp, csharp]}
+  c:
+    name: C
+    category: programming
+    ambiguous: true
+    aliases: [c language, c programming, ansi c]
+    context_terms: [C]
+  shell:
+    name: Shell scripting
+    category: programming
+    ambiguous: true
+    aliases: [shell scripting, shell script, shell scripts, unix shell]
+    context_terms: [Shell]
+  vba: {name: VBA, category: programming, aliases: [visual basic for applications, excel vba]}
+  matlab: {name: MATLAB, category: programming}
+  bash: {name: Bash, category: programming}
+  ruby: {name: Ruby, category: programming}
+  t-sql: {name: T-SQL, category: programming, aliases: [tsql, transact-sql, transact sql]}
+  html: {name: HTML, category: web, aliases: [html5]}
+  powershell: {name: PowerShell, category: programming}
+  css: {name: CSS, category: web, aliases: [css3]}
+  typescript: {name: TypeScript, category: programming}
+  perl: {name: Perl, category: programming}
+  php: {name: PHP, category: programming}
+  julia:
+    name: Julia
+    category: programming
+    ambiguous: true
+    aliases: [julia language, julialang]
+    context_terms: [Julia]
+  kotlin: {name: Kotlin, category: programming}
+  visual basic: {name: Visual Basic, category: programming, aliases: [visualbasic]}
+  rust:
+    name: Rust
+    category: programming
+    ambiguous: true
+    aliases: [rust language, rustlang]
+    context_terms: [Rust]
+  swift:
+    name: Swift
+    category: programming
+    ambiguous: true
+    aliases: [swiftui, swift language]
+    context_terms: [Swift]
+  assembly:
+    name: Assembly
+    category: programming
+    ambiguous: true
+    aliases: [assembly language, x86 assembly]
+    source_quality: low
+  groovy: {name: Groovy, category: programming}
+  vb.net: {name: VB.NET, category: programming}
+  solidity: {name: Solidity, category: programming}
+  sass: {name: Sass, category: web, aliases: [scss]}
+  cobol: {name: COBOL, category: programming}
+  elixir: {name: Elixir, category: programming}
+  clojure: {name: Clojure, category: programming}
+  fortran: {name: Fortran, category: programming}
+  haskell: {name: Haskell, category: programming}
+  dart:
+    name: Dart
+    category: programming
+    ambiguous: true
+    aliases: [dart language, dartlang]
+    context_terms: [Dart]
+  apl:
+    name: APL
+    category: programming
+    ambiguous: true
+    source_quality: low
+  lua: {name: Lua, category: programming}
+  objective-c: {name: Objective-C, category: programming, aliases: [objective c, objc]}
+  f#: {name: F#, category: programming, aliases: [f sharp]}
+  erlang: {name: Erlang, category: programming}
+  delphi: {name: Delphi, category: programming}
+  lisp: {name: Lisp, category: programming, aliases: [common lisp]}
+  pascal: {name: Pascal, category: programming}
+  ocaml: {name: OCaml, category: programming}
+
+  # ---------------------------------------------------------------- databases
+  sql server: {name: SQL Server, category: databases, aliases: [sqlserver, mssql, ms sql, microsoft sql server, ms sql server]}
+  mongodb: {name: MongoDB, category: databases, aliases: [mongo]}
+  mysql: {name: MySQL, category: databases}
+  postgresql: {name: PostgreSQL, category: databases, aliases: [postgres, postgre sql]}
+  oracle:
+    name: Oracle Database
+    category: databases
+    ambiguous: true
+    aliases: [oracle database, oracle db, oracle sql, pl/sql, plsql]
+    context_terms: [Oracle]
+  cassandra: {name: Cassandra, category: databases, aliases: [apache cassandra]}
+  elasticsearch: {name: Elasticsearch, category: databases, aliases: [elastic search]}
+  dynamodb: {name: DynamoDB, category: databases, aliases: [dynamo db]}
+  redis: {name: Redis, category: databases}
+  db2: {name: Db2, category: databases, aliases: [ibm db2]}
+  neo4j: {name: Neo4j, category: databases}
+  mariadb: {name: MariaDB, category: databases}
+  couchbase: {name: Couchbase, category: databases}
+  sqlite: {name: SQLite, category: databases}
+  firestore: {name: Firestore, category: databases}
+  couchdb: {name: CouchDB, category: databases}
+  firebase: {name: Firebase, category: cloud}
+
+  # ---------------------------------------------------------------- cloud
+  aws: {name: AWS, category: cloud, aliases: [amazon web services]}
+  azure: {name: Azure, category: cloud, aliases: [microsoft azure]}
+  gcp: {name: Google Cloud, category: cloud, aliases: [google cloud platform, google cloud]}
+  snowflake: {name: Snowflake, category: cloud}
+  databricks: {name: Databricks, category: cloud}
+  redshift: {name: Redshift, category: cloud, aliases: [amazon redshift, aws redshift]}
+  bigquery: {name: BigQuery, category: cloud, aliases: [big query, google bigquery]}
+  aurora: {name: Amazon Aurora, category: cloud, aliases: [amazon aurora]}
+  vmware: {name: VMware, category: cloud}
+  ibm cloud: {name: IBM Cloud, category: cloud}
+  watson: {name: IBM Watson, category: ml_ai, ambiguous: true, aliases: [ibm watson], source_quality: low}
+  openstack: {name: OpenStack, category: cloud}
+  colocation: {name: Colocation, category: cloud, ambiguous: true, source_quality: low}
+  digitalocean: {name: DigitalOcean, category: cloud, aliases: [digital ocean]}
+  heroku: {name: Heroku, category: cloud}
+  ovh: {name: OVHcloud, category: cloud, aliases: [ovhcloud]}
+  linode: {name: Linode, category: cloud}
+
+  # ---------------------------------------------------------------- data engineering
+  spark:
+    name: Apache Spark
+    category: data_engineering
+    ambiguous: true
+    aliases: [apache spark, spark sql, sparksql, spark streaming]
+    context_terms: [Spark]
+  hadoop: {name: Hadoop, category: data_engineering, aliases: [apache hadoop, hdfs]}
+  kafka: {name: Kafka, category: data_engineering, aliases: [apache kafka]}
+  airflow: {name: Airflow, category: data_engineering, aliases: [apache airflow]}
+  pyspark: {name: PySpark, category: data_engineering}
+  ssis: {name: SSIS, category: data_engineering, aliases: [sql server integration services]}
+  flow:
+    name: Microsoft Flow / Power Automate
+    category: data_engineering
+    ambiguous: true
+    aliases: [microsoft flow, power automate]
+    source_quality: low
+
+  # ---------------------------------------------------------------- ML / AI
+  tensorflow: {name: TensorFlow, category: ml_ai}
+  pytorch: {name: PyTorch, category: ml_ai, aliases: [torch]}
+  scikit-learn: {name: scikit-learn, category: ml_ai, aliases: [sklearn, scikit learn, scikitlearn]}
+  keras: {name: Keras, category: ml_ai}
+  nltk: {name: NLTK, category: ml_ai}
+  opencv: {name: OpenCV, category: ml_ai}
+  mxnet: {name: MXNet, category: ml_ai, aliases: [apache mxnet]}
+  hugging face: {name: Hugging Face, category: ml_ai, aliases: [huggingface, hugging face transformers]}
+  theano: {name: Theano, category: ml_ai}
+  datarobot: {name: DataRobot, category: ml_ai}
+  mlr: {name: mlr (R), category: ml_ai, ambiguous: true, source_quality: low}
+  dlib: {name: dlib, category: ml_ai}
+  mlpack: {name: mlpack, category: ml_ai}
+  shogun: {name: Shogun, category: ml_ai, ambiguous: true, source_quality: low}
+  chainer: {name: Chainer, category: ml_ai}
+
+  # ---------------------------------------------------------------- data libraries
+  pandas: {name: pandas, category: data_libraries}
+  numpy: {name: NumPy, category: data_libraries}
+  jupyter: {name: Jupyter, category: data_libraries, aliases: [jupyter notebook, jupyterlab]}
+  matplotlib: {name: Matplotlib, category: data_libraries}
+  seaborn: {name: seaborn, category: data_libraries}
+  plotly: {name: Plotly, category: data_libraries}
+  ggplot2: {name: ggplot2, category: data_libraries, aliases: [ggplot]}
+  tidyverse: {name: tidyverse, category: data_libraries}
+  dplyr: {name: dplyr, category: data_libraries}
+  tidyr: {name: tidyr, category: data_libraries}
+  rshiny: {name: R Shiny, category: data_libraries, aliases: [r shiny]}
+  esquisse: {name: esquisse, category: data_libraries}
+
+  # ---------------------------------------------------------------- BI tools
+  tableau: {name: Tableau, category: bi_tools}
+  power bi: {name: Power BI, category: bi_tools, aliases: [powerbi, microsoft power bi, power-bi]}
+  looker: {name: Looker, category: bi_tools, aliases: [looker studio]}
+  qlik: {name: Qlik, category: bi_tools, aliases: [qlikview, qlik sense]}
+  alteryx: {name: Alteryx, category: bi_tools}
+  spss: {name: SPSS, category: bi_tools, aliases: [ibm spss]}
+  ssrs: {name: SSRS, category: bi_tools, aliases: [sql server reporting services]}
+  dax: {name: DAX, category: bi_tools}
+  cognos: {name: Cognos, category: bi_tools, aliases: [ibm cognos]}
+  microstrategy: {name: MicroStrategy, category: bi_tools}
+  splunk: {name: Splunk, category: bi_tools}
+  sap: {name: SAP, category: bi_tools, aliases: [sap hana, sap bw, sap erp]}
+  crystal: {name: Crystal Reports, category: bi_tools, ambiguous: true, aliases: [crystal reports], source_quality: low}
+  nuix: {name: Nuix, category: bi_tools}
+
+  # ---------------------------------------------------------------- office
+  excel:
+    name: Excel
+    category: office
+    ambiguous: true
+    aliases: [microsoft excel, ms excel, advanced excel, excel spreadsheets]
+    context_terms: [Excel]
+    exclude_patterns: ['^excel(s|led|ling)?\s+(at|in)\b']
+  word:
+    name: Microsoft Word
+    category: office
+    ambiguous: true
+    aliases: [microsoft word, ms word]
+    context_terms: [Word]
+    source_quality: low
+  powerpoint: {name: PowerPoint, category: office, aliases: [microsoft powerpoint, ms powerpoint]}
+  outlook:
+    name: Outlook
+    category: office
+    ambiguous: true
+    aliases: [microsoft outlook, ms outlook]
+    context_terms: [Outlook]
+  sharepoint: {name: SharePoint, category: office}
+  visio: {name: Visio, category: office, aliases: [microsoft visio]}
+  sheets:
+    name: Google Sheets
+    category: office
+    ambiguous: true
+    aliases: [google sheets]
+    source_quality: low
+  spreadsheet: {name: Spreadsheets (generic), category: office, ambiguous: true, aliases: [spreadsheets], source_quality: low}
+  ms access: {name: Microsoft Access, category: office, aliases: [msaccess, microsoft access]}
+
+  # ---------------------------------------------------------------- devops
+  git: {name: Git, category: devops}
+  docker: {name: Docker, category: devops}
+  kubernetes: {name: Kubernetes, category: devops, aliases: [k8s]}
+  terraform: {name: Terraform, category: devops}
+  github: {name: GitHub, category: devops, aliases: [github actions]}
+  jenkins: {name: Jenkins, category: devops}
+  gitlab: {name: GitLab, category: devops}
+  ansible: {name: Ansible, category: devops}
+  bitbucket: {name: Bitbucket, category: devops}
+  chef: {name: Chef, category: devops, ambiguous: true, aliases: [chef infra], source_quality: low}
+  puppet: {name: Puppet, category: devops, ambiguous: true, context_terms: [Puppet]}
+  svn: {name: SVN, category: devops, aliases: [subversion]}
+  yarn: {name: Yarn, category: devops, ambiguous: true, source_quality: low}
+  npm: {name: npm, category: devops}
+  pulumi: {name: Pulumi, category: devops}
+  codecommit: {name: AWS CodeCommit, category: devops}
+  homebrew: {name: Homebrew, category: devops}
+  terminal: {name: Terminal, category: devops, ambiguous: true, source_quality: low}
+  atlassian: {name: Atlassian, category: collaboration}
+
+  # ---------------------------------------------------------------- OS
+  linux: {name: Linux, category: os}
+  windows: {name: Windows, category: os, ambiguous: true, aliases: [windows server, microsoft windows], context_terms: [Windows]}
+  unix: {name: Unix, category: os}
+  ubuntu: {name: Ubuntu, category: os}
+  redhat: {name: Red Hat, category: os, aliases: [red hat, rhel]}
+  macos: {name: macOS, category: os, aliases: [mac os, osx, os x]}
+  centos: {name: CentOS, category: os}
+  debian: {name: Debian, category: os}
+  arch: {name: Arch Linux, category: os, ambiguous: true, aliases: [arch linux], source_quality: low}
+  fedora: {name: Fedora, category: os}
+  suse: {name: SUSE, category: os}
+  wsl: {name: WSL, category: os}
+  kali: {name: Kali Linux, category: os, ambiguous: true, aliases: [kali linux]}
+
+  # ---------------------------------------------------------------- web & app frameworks
+  react: {name: React, category: web, aliases: [react.js, reactjs]}
+  angular: {name: Angular, category: web, aliases: [angular.js, angularjs]}
+  vue: {name: Vue.js, category: web, aliases: [vue.js, vuejs]}
+  node.js: {name: Node.js, category: web, aliases: [nodejs], context_terms: [Node]}
+  express: {name: Express.js, category: web, ambiguous: true, aliases: [express.js, expressjs], source_quality: low}
+  spring: {name: Spring, category: web, ambiguous: true, aliases: [spring boot, spring framework, springboot], source_quality: low}
+  flask: {name: Flask, category: web}
+  django: {name: Django, category: web}
+  fastapi: {name: FastAPI, category: web}
+  ruby on rails: {name: Ruby on Rails, category: web, aliases: [rails, rubyon rails, ror]}
+  asp.net: {name: ASP.NET, category: web, aliases: [asp.net core, asp.netcore]}
+  jquery: {name: jQuery, category: web}
+  laravel: {name: Laravel, category: web}
+  next.js: {name: Next.js, category: web, aliases: [nextjs]}
+  drupal: {name: Drupal, category: web}
+  symfony: {name: Symfony, category: web}
+  svelte: {name: Svelte, category: web}
+  blazor: {name: Blazor, category: web}
+  play framework: {name: Play Framework, category: web}
+  gatsby: {name: Gatsby, category: web}
+  fastify: {name: Fastify, category: web}
+  nuxt.js: {name: Nuxt.js, category: web, aliases: [nuxtjs]}
+  ember.js: {name: Ember.js, category: web, aliases: [emberjs]}
+  deno: {name: Deno, category: web}
+  phoenix: {name: Phoenix (Elixir), category: web, ambiguous: true, aliases: [phoenix framework], source_quality: low}
+  graphql: {name: GraphQL, category: web}
+  selenium: {name: Selenium, category: web}
+  electron: {name: Electron, category: web, ambiguous: true, aliases: [electron.js, electronjs]}
+  flutter: {name: Flutter, category: web}
+  ionic: {name: Ionic, category: web, ambiguous: true, aliases: [ionic framework]}
+  cordova: {name: Cordova, category: web, aliases: [apache cordova]}
+  xamarin: {name: Xamarin, category: web}
+  qt: {name: Qt, category: web, ambiguous: true, aliases: [qt framework, pyqt]}
+  capacitor: {name: Capacitor, category: web, ambiguous: true, source_quality: low}
+  unity: {name: Unity, category: web, ambiguous: true, aliases: [unity3d, unity engine], source_quality: low}
+  unreal: {name: Unreal Engine, category: web, ambiguous: true, aliases: [unreal engine]}
+
+  # ---------------------------------------------------------------- collaboration
+  jira: {name: Jira, category: collaboration}
+  confluence: {name: Confluence, category: collaboration}
+  slack: {name: Slack, category: collaboration, ambiguous: true, context_terms: [Slack]}
+  zoom: {name: Zoom, category: collaboration, ambiguous: true, context_terms: [Zoom]}
+  notion: {name: Notion, category: collaboration, ambiguous: true, context_terms: [Notion]}
+  microsoft teams: {name: Microsoft Teams, category: collaboration, aliases: [ms teams]}
+  trello: {name: Trello, category: collaboration}
+  asana: {name: Asana, category: collaboration}
+  smartsheet: {name: Smartsheet, category: collaboration}
+  airtable: {name: Airtable, category: collaboration}
+  monday.com: {name: monday.com, category: collaboration}
+  clickup: {name: ClickUp, category: collaboration}
+  workfront: {name: Workfront, category: collaboration}
+  wrike: {name: Wrike, category: collaboration}
+  webex: {name: Webex, category: collaboration}
+  twilio: {name: Twilio, category: collaboration}
+  ringcentral: {name: RingCentral, category: collaboration}
+  mattermost: {name: Mattermost, category: collaboration}
+  google chat: {name: Google Chat, category: collaboration}
+  microsoft lists: {name: Microsoft Lists, category: collaboration}
+  dingtalk: {name: DingTalk, category: collaboration}
+  rocketchat: {name: Rocket.Chat, category: collaboration, aliases: [rocket.chat]}
+  planner: {name: Microsoft Planner, category: collaboration, ambiguous: true, aliases: [microsoft planner], source_quality: low}
+  wire: {name: Wire (messenger), category: collaboration, ambiguous: true, source_quality: low}
+  unify: {name: Unify (comms), category: collaboration, ambiguous: true, source_quality: low}
+  symphony: {name: Symphony (messaging), category: collaboration, ambiguous: true, source_quality: low}
+  wimi: {name: Wimi, category: collaboration, ambiguous: true, source_quality: low}
+
+  # ---------------------------------------------------------------- compliance
+  gdpr: {name: GDPR, category: compliance}

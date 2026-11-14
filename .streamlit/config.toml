@@ -1,0 +1,13 @@
+[theme]
+primaryColor = "#2a78d6"
+font = "sans serif"
+
+[server]
+maxUploadSize = 300
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"

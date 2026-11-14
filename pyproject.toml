@@ -1,0 +1,40 @@
+[project]
+name = "jobscope"
+version = "0.1.0"
+description = "JobScope — AI-powered job market analyzer (Streamlit + DuckDB + scikit-learn)."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [".venv", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "PL", "RUF"]
+ignore = [
+    "PLR0913",  # analytics functions legitimately take several filter arguments
+    "PLR2004",  # magic values are fine in tests/thresholds that are documented
+    "PLR0912",
+    "PLR0915",
+    "PLR0917",  # same reason as PLR0913
+    "PLC0415",  # deliberate lazy imports of heavy optional modules (pypdf, docx, pipeline)
+    "RUF001",   # allow typographic characters (e.g. en dash) in UI strings
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR2004", "S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+filterwarnings = [
+    "ignore::DeprecationWarning:pypdf.*",
+]
+
+[tool.ruff.lint.pycodestyle]
+# The formatter wraps code at 100 chars; long SQL lines inside strings may go to 120.
+max-line-length = 120
