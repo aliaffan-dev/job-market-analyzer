@@ -13,6 +13,10 @@ matcher driven by the skill taxonomy:
    one confident skill appears within a small window. This rejects "I will go to the store" or
    "excel at communication" while accepting "Python, R, SQL".
 3. ``exclude_patterns`` from the taxonomy veto specific readings (e.g. "excel at").
+4. **Negation** (:mod:`jobscope.nlp.negation`) — after matching, clause-scoped rules move
+   negated mentions ("No Java experience", "Never used SQL", "Java is not required") out of
+   ``matches`` into ``negated``. Negated mentions still served as list-context anchors in step 2,
+   so ambiguity handling is unchanged.
 
 Every match records the matched text, span, method and confidence so results are auditable.
 """
@@ -24,6 +28,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 
+from jobscope.nlp.negation import Negation, find_negations
 from jobscope.nlp.taxonomy import Taxonomy, get_taxonomy
 
 # Characters that may NOT touch a match on the left / right for it to count as a token.
@@ -59,15 +64,38 @@ class SkillMatch:
 
 
 @dataclass(frozen=True)
+class NegatedMatch:
+    """A skill mention that was found but is negated by its context."""
+
+    match: SkillMatch
+    negation: Negation
+
+
+@dataclass(frozen=True)
 class ExtractionResult:
-    """Result of extracting skills from a text."""
+    """Result of extracting skills from a text.
+
+    ``matches`` holds affirmed mentions only (these drive ``skill_ids`` and ``summary``);
+    negated mentions are kept separately in ``negated`` for transparency.
+    """
 
     matches: tuple[SkillMatch, ...]
+    negated: tuple[NegatedMatch, ...] = ()
 
     @property
     def skill_ids(self) -> list[str]:
         """Unique skill ids in order of first appearance."""
         return list(dict.fromkeys(m.skill_id for m in self.matches))
+
+    @property
+    def negated_skill_ids(self) -> list[str]:
+        """Skill ids mentioned only in negated contexts (never affirmed elsewhere)."""
+        affirmed = set(self.skill_ids)
+        return list(
+            dict.fromkeys(
+                n.match.skill_id for n in self.negated if n.match.skill_id not in affirmed
+            )
+        )
 
     def summary(self) -> list[dict[str, object]]:
         """One row per skill with first matched text, method, confidence and count."""
@@ -130,8 +158,11 @@ class SkillExtractor:
                 ]
 
     # ------------------------------------------------------------------ public API
-    def extract(self, text: str) -> ExtractionResult:
-        """Extract skills from ``text``. Returns matches sorted by position."""
+    def extract(self, text: str, detect_negation: bool = True) -> ExtractionResult:
+        """Extract skills from ``text``. Returns matches sorted by position.
+
+        With ``detect_negation`` (default), negated mentions are moved to ``result.negated``.
+        """
         if not text or not text.strip():
             return ExtractionResult(matches=())
 
@@ -155,7 +186,12 @@ class SkillExtractor:
                 if self._in_list_context(text, start, end, confident):
                     contextual.append(self._make_match(p.skill_id, text, m, "list_context", MEDIUM))
         all_matches = self._resolve_overlaps(confident + contextual)
-        return ExtractionResult(matches=tuple(all_matches))
+        if not detect_negation:
+            return ExtractionResult(matches=tuple(all_matches))
+        negations = find_negations(text, all_matches)
+        affirmed = tuple(m for i, m in enumerate(all_matches) if i not in negations)
+        negated = tuple(NegatedMatch(all_matches[i], negations[i]) for i in sorted(negations))
+        return ExtractionResult(matches=affirmed, negated=negated)
 
     def extract_ids(self, text: str) -> list[str]:
         """Convenience wrapper returning only unique skill ids."""

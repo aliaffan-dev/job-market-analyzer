@@ -122,4 +122,16 @@ contents (95 files) listed for owner review; raw CSV, DuckDB files, `.venv`, `.e
 
 ### Remaining (optional)
 - Run the test suite on Python 3.11 (only 3.10 tested locally) — e.g. a GitHub Actions matrix.
-- Negation handling in skill extraction; dark-mode-specific chart steps.
+- Dark-mode-specific chart steps.
+
+## Phase 9 — Negation handling in skill extraction (2026-11-14, not yet committed)
+- New `jobscope/nlp/negation.py`: clause-scoped, NegEx-style rules. A cue before a skill ("no",
+  "never", "n't"...) or a "not required" cue after it negates the skill. Scope ends at clause
+  breaks (punctuation, spaced dashes, contrast words) and at connectors that don't join two skills.
+- `extractor.py`: negation runs after matching; negated mentions move to `ExtractionResult.negated`
+  (with cue and direction). `matches`, `skill_ids` and `summary()` keep their meaning
+  (affirmed mentions only), so the Skill gap page needs no change. `detect_negation=False` restores
+  the old output.
+- Found by scanning all 233,955 real job titles and fixed: over-negation across " - " separators
+  ("no C2C - ... Spark") and "/" lists ("No Exp/VBA/SQL"). Scan now finds 0 negated titles.
+- Tests: new `tests/test_negation.py`; existing extractor tests unchanged and passing.

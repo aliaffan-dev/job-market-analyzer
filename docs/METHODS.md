@@ -30,14 +30,38 @@ language model or a paid API, and nothing is described as "AI understanding" of 
    skill lies within 60 characters. A stricter right boundary rejects `R&D`, `Go-to`, `C-level`.
 3. Each match records the matched text, span, method (`alias` / `list_context`) and confidence
    (`high` / `medium`), shown to the user in the Skill gap analyzer.
+4. **Negation** (`jobscope/nlp/negation.py`, NegEx-style rules) runs after matching. Negated
+   mentions move from `matches` to `negated` (with the cue and its direction), so they don't count
+   as skills the user has. Negated words still act as list neighbours in step 2, so ambiguity
+   handling is unchanged.
+   * **Cue before the skill:** *no, not, never, without, none, neither, nor, lack(ing), unfamiliar,
+     zero, cannot* and *n't* words (“No Java experience”, “Never used SQL”, “I don't know Docker”).
+   * **Cue after the skill:** *not / n't* + *required, needed, necessary, mandatory, essential,
+     expected, must…* (“Java experience is not required”, “SQL isn't strictly necessary”).
+   * **Where negation stops:** at sentence punctuation (`. ! ? ; :`), line breaks, brackets,
+     bullets, spaced dashes (“ - ”) and contrast words (*but, however, although, whereas, while,
+     except…*). Inside a clause, a comma, slash, *and* or *or* continues the negation only when it
+     sits directly between two skills (“No Java, Python or Scala”). Before the first skill, *or* and
+     *nor* also continue it (“No experience or interest in Python”). Anything else ends it, so in
+     “No Java experience and strong Python skills” only Java is negated.
+   * **Limits:** the first skill must be within 6 words of the cue, and at most 3 other words may
+     follow a skill before the negation ends. Phrases like *not only, not just, not limited to,
+     no doubt* are not treated as negation.
 
-**Tested behaviour** (`tests/test_extractor.py`): 14 true-positive cases, 15 false-match cases
+**Tested behaviour:** `tests/test_extractor.py` has 14 true-positive cases, 15 false-match cases
 (e.g. “I will go to the store”, “excel at communication”, “spark of creativity”, “R&D lead”,
 “Swift delivery”, “Rust belt”), case sensitivity, metadata and empty input.
+`tests/test_negation.py` covers negated, positive and mixed sentences, phrases that look negative
+but aren't, ambiguous terms under negation, and real job titles that were wrongly negated before
+fixes. Over all 233,955 distinct titles in the full dataset, the negation rules remove no skills,
+as expected for titles that contain no real negation.
 
-**Limitations:** a bare ambiguous term with no confident neighbour is missed (“Skills: R”);
-skills absent from the taxonomy are not found; no understanding of negation (“no Java
-experience” still yields Java) or proficiency level; scanned PDFs have no text to read.
+**Limitations:** a bare ambiguous term with no confident neighbour is missed (“Skills: R”), and
+skills absent from the taxonomy are not found. Negation is rule-based with short windows, so it
+misses distant or implicit negation (“Java? Not really.”) and treats double negatives (“not
+unfamiliar with Java”) as negative. It also mishandles some idioms (“can't live without Python”
+reads as negated) and doesn't check who the negation refers to (“my team has never used
+Python”). There is no proficiency level, and scanned PDFs have no text to read.
 
 ## 3. Resume processing (`jobscope/nlp/resume.py`)
 

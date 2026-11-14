@@ -162,8 +162,11 @@ All test data is **synthetic** and labelled as such in `tests/fixtures/`.
 
 * **Skill extraction:** controlled vocabulary from a YAML taxonomy, using token boundaries and
   longest-match resolution. Ambiguous terms (R, Go, C, Excel, Spark…) are accepted only inside
-  lists next to other skills, and every match shows how it was found.
-  *Limitation:* no negation handling and no proficiency levels.
+  lists next to other skills, and every match shows how it was found. Clause-scoped negation
+  rules drop negated mentions (“No Java experience”, “Never used SQL”, “Java is not required”)
+  and keep positive mentions in the same sentence (“No Java experience, but strong Python skills”).
+  *Limitation:* the negation rules are short-range (distant or implicit negation is missed),
+  and proficiency levels aren't extracted.
 * **TF-IDF:** ranks explorer results by query similarity, and a class-based TF-IDF finds the
   distinctive title words for each role.
 * **Skill gap:** demand-weighted coverage of each role's top-K skills, plus cosine similarity.
