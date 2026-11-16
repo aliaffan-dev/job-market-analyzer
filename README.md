@@ -142,7 +142,7 @@ required. Other columns are matched by name, and a template is available in the 
 ## Testing
 
 ```bash
-pytest            # 222 tests: unit, integration and headless UI smoke tests
+pytest            # 275 tests: unit, integration and headless UI smoke tests
 ruff check .      # lint
 ruff format --check .
 ```
