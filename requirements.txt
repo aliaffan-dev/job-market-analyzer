@@ -1,7 +1,7 @@
 # Runtime dependencies (requires Python >=3.11; verified on Python 3.12.8 on 2026-12-15).
 streamlit==1.68.0
 pillow==13.0.0
-pandas==2.3.3
+pandas==3.1.2
 numpy==2.2.6
 scikit-learn==1.7.2
 plotly==7.1.0
