@@ -84,7 +84,7 @@ job-market-analyzer/
 
 ## Technology stack
 
-Python 3.10–3.11 · Streamlit 1.65 · pandas 2.3 · NumPy 2.2 · scikit-learn 1.7 · Plotly 7.1 ·
+Python 3.11–3.12 · Streamlit 1.68 · pandas 2.3 · NumPy 2.2 · scikit-learn 1.7 · Plotly 7.1 ·
 DuckDB 1.5 · PyArrow · PyYAML · pypdf · python-docx · pytest 9 · Ruff. Exact pins are in
 `requirements.txt` and `requirements-dev.txt`.
 
@@ -106,7 +106,7 @@ DuckDB 1.5 · PyArrow · PyYAML · pypdf · python-docx · pytest 9 · Ruff. Exa
 See [docs/DATASET.md](docs/DATASET.md) for provenance and checksums, and
 [docs/DATA_DICTIONARY.md](docs/DATA_DICTIONARY.md) for every column and rule.
 
-## Setup (Python 3.10 or 3.11)
+## Setup (Python 3.11–3.12)
 
 ```bash
 git clone <your-repo-url> job-market-analyzer
@@ -142,7 +142,7 @@ required. Other columns are matched by name, and a template is available in the 
 ## Testing
 
 ```bash
-pytest            # 275 tests: unit, integration and headless UI smoke tests
+pytest            # 308 tests: unit, integration and headless UI smoke tests
 ruff check .      # lint
 ruff format --check .
 ```
@@ -172,7 +172,7 @@ All test data is **synthetic** and labelled as such in `tests/fixtures/`.
 * **Skill gap:** demand-weighted coverage of each role's top-K skills, plus cosine similarity.
   This is a transparent rule, not a trained model.
 * **Salary model:** Ridge regression on log salary, 5-fold CV. On the full data it gets
-  MAE $26,079 and R² 0.389, against $30,470 and 0.188 for the per-role median baseline.
+  MAE $26,067 and R² 0.389, against $30,470 and 0.188 for the per-role median baseline.
   The coefficients are associations, not causal effects.
 
 Details, formulas and measured results are in [docs/METHODS.md](docs/METHODS.md).
@@ -193,15 +193,15 @@ Details, formulas and measured results are in [docs/METHODS.md](docs/METHODS.md)
 
 The live app was checked in a browser on 2026-11-14:
 * All 9 pages loaded without errors, and the first load built the sample database automatically.
-* The Overview showed 78,460 postings and the Salary model showed MAE $27,323 and R² 0.33,
-  matching `docs/METHODS.md`.
+* The Overview showed 78,460 postings and the Salary model showed MAE $27,323 and R² 0.33
+  (pre-audit baseline; `docs/METHODS.md` now records MAE $27,279 and R² 0.335 after the fold-internal feature-selection fix).
 * The skill gap analyzer extracted pasted skills and ranked the roles.
 
 Resume upload and CSV import were tested locally but not on the public deployment.
 
 Checks run before deploying:
 
-* All pinned requirements resolve to prebuilt Linux (manylinux x86_64) wheels for CPython 3.10 and 3.11.
+* All pinned requirements resolve to prebuilt Linux (manylinux x86_64) wheels for the supported CPython 3.11 and 3.12 targets (`requires-python >=3.11,<3.13`; the initial Nov 2026 check covered 3.10 and 3.11).
 * The entry point `app.py` runs from a copy containing exactly the repository files, with no
   databases or raw data. On first run it built the sample database from `data/sample/` in about 11 s,
   every page loaded without errors, and the Salary model page reproduced the documented sample metrics.
@@ -213,8 +213,8 @@ To deploy your own copy:
 1. Push the repository to GitHub. The sample data in `data/sample/` is committed; `data/raw/` and
    `data/processed/` are ignored.
 2. On [share.streamlit.io](https://share.streamlit.io), create an app from the repo with
-   **Main file path:** `app.py`, and pick **Python 3.10 or 3.11** under *Advanced settings*
-   (the live app uses 3.11; the test suite runs on 3.10).
+   **Main file path:** `app.py`, and pick **Python 3.11 or 3.12** under *Advanced settings*
+   (the live app uses 3.11; CI tests 3.11–3.12).
 3. Dependencies install from `requirements.txt`. No secrets are needed.
 4. On first load the app builds the sample database (about 10 s).
 

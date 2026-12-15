@@ -30,6 +30,29 @@ def test_relevance_ranking(synthetic_db):
     assert res.rows["relevance"].is_monotonic_decreasing
 
 
+def test_relevance_ranking_tie_breaks_by_job_id(tmp_path):
+    from jobscope.data.pipeline import run_file_pipeline
+    from jobscope.db.database import Database
+
+    csv_path = tmp_path / "ties.csv"
+    pd.DataFrame(
+        {
+            "job_id": ["job_c", "job_a", "job_b"],
+            "title": ["Python Data Engineer"] * 3,
+            "skills": ["python, sql"] * 3,
+            "posted_date": ["2023-05-01"] * 3,
+        }
+    ).to_csv(csv_path, index=False)
+    db_path = tmp_path / "ties.duckdb"
+    run_file_pipeline(csv_path, db_path, {})
+    db = Database(db_path)
+    try:
+        res = explorer.search_jobs(db, JobFilter(), relevance_query="python engineer")
+        assert res.rows["job_id"].tolist() == ["job_a", "job_b", "job_c"]
+    finally:
+        db.close()
+
+
 def test_export_and_options(synthetic_db):
     frame = explorer.export_jobs(synthetic_db, JobFilter(countries=("Germany",)))
     assert len(frame) == 1 and frame.iloc[0]["salary_currency"] == "UNKNOWN"
@@ -44,6 +67,26 @@ def test_csv_export_bytes():
     assert "é" in data.decode("utf-8-sig")
     name = export.export_filename("Salary by Role!")
     assert name.startswith("jobscope_salary_by_role_") and name.endswith(".csv")
+
+
+def test_csv_export_neutralizes_formulas_without_altering_numbers():
+    frame = pd.DataFrame(
+        {
+            "title": ["=CMD()", "+1+1", "-evil", "@SUM(A1)", "\t=1", " =2", "Normal Title", None],
+            "amount": [-42, 0, 100, -5, 1, 2, 3, 4],
+            "delta": [-0.25, 1.5, -99.9, 0.0, 1.0, 2.0, 3.0, 4.0],
+        }
+    )
+    raw = export.to_csv_bytes(frame).decode("utf-8-sig")
+    lines = raw.splitlines()
+    assert lines[1].startswith("'=CMD(),-42,-0.25")
+    assert lines[2].startswith("'+1+1,0,1.5")
+    assert lines[3].startswith("'-evil,100,-99.9")
+    assert lines[4].startswith("'@SUM(A1),-5,0.0")
+    assert "'\t=1,1,1.0" in lines[5]
+    assert "' =2,2,2.0" in lines[6]
+    assert lines[7] == "Normal Title,3,3.0"
+    assert lines[8] == ",4,4.0"
 
 
 # ------------------------------------------------------------------ skill gap
@@ -112,12 +155,21 @@ def test_gap_on_database(synthetic_db):
 
 
 def test_fully_qualified_share(synthetic_db):
-    # Data Analyst postings with skills: 7. Fully covered by {sql, excel, tableau}: the two
-    # US postings listing only sql/excel/tableau.
+    # Data Analyst postings without low-quality noise: 7. Fully covered by {sql, excel, tableau}:
+    # the two US postings listing only sql/excel/tableau plus the India posting whose only extra
+    # token is low-quality 'flow'.
     qualified, total = skill_gap.fully_qualified_share(
         synthetic_db, JobFilter(), "Data Analyst", ["sql", "excel", "tableau"]
     )
-    assert total == 7 and qualified == 2
+    assert total == 7 and qualified == 3
+    qualified_raw, total_raw = skill_gap.fully_qualified_share(
+        synthetic_db,
+        JobFilter(),
+        "Data Analyst",
+        ["sql", "excel", "tableau"],
+        exclude_low_quality=False,
+    )
+    assert total_raw == 7 and qualified_raw == 2
     assert skill_gap.fully_qualified_share(synthetic_db, JobFilter(), "Data Analyst", [])[0] == 0
 
 

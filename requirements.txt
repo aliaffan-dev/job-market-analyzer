@@ -1,5 +1,6 @@
-# Runtime dependencies (tested with Python 3.10.11 on 2026-11-14).
-streamlit==1.65.0
+# Runtime dependencies (requires Python >=3.11; verified on Python 3.12.8 on 2026-12-15).
+streamlit==1.68.0
+pillow==13.0.0
 pandas==2.3.3
 numpy==2.2.6
 scikit-learn==1.7.2

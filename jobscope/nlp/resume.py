@@ -38,7 +38,7 @@ def _decode_text(data: bytes) -> str:
     )  # pragma: no cover - latin-1 never fails
 
 
-def _pdf_text(data: bytes) -> str:
+def _pdf_text(data: bytes, max_chars: int = MAX_TEXT_CHARS) -> str:
     try:
         from pypdf import PdfReader
         from pypdf.errors import PdfReadError
@@ -50,14 +50,23 @@ def _pdf_text(data: bytes) -> str:
             raise ResumeParseError(
                 "This PDF is password-protected. Please upload an unlocked copy."
             )
-        return "\n".join((page.extract_text() or "") for page in reader.pages)
+        parts: list[str] = []
+        total = 0
+        for page in reader.pages:
+            chunk = page.extract_text() or ""
+            if chunk:
+                parts.append(chunk[: max_chars - total])
+                total += len(parts[-1])
+                if total >= max_chars:
+                    break
+        return "\n".join(parts)[:max_chars]
     except ResumeParseError:
         raise
     except (PdfReadError, ValueError, KeyError, TypeError, OSError) as exc:
         raise ResumeParseError("The PDF could not be read. It may be corrupted.") from exc
 
 
-def _docx_text(data: bytes) -> str:
+def _docx_text(data: bytes, max_chars: int = MAX_TEXT_CHARS) -> str:
     try:
         import docx
     except ImportError as exc:  # pragma: no cover - dependency is in requirements
@@ -66,11 +75,23 @@ def _docx_text(data: bytes) -> str:
         document = docx.Document(io.BytesIO(data))
     except Exception as exc:  # python-docx raises several unrelated types for bad files
         raise ResumeParseError("The DOCX file could not be read. It may be corrupted.") from exc
-    parts = [p.text for p in document.paragraphs]
+    parts: list[str] = []
+    total = 0
+    for p in document.paragraphs:
+        if p.text:
+            parts.append(p.text[: max_chars - total])
+            total += len(parts[-1])
+            if total >= max_chars:
+                return "\n".join(parts)[:max_chars]
     for table in document.tables:
         for row in table.rows:
-            parts.append(" | ".join(cell.text for cell in row.cells))
-    return "\n".join(parts)
+            line = " | ".join(cell.text for cell in row.cells)
+            if line:
+                parts.append(line[: max_chars - total])
+                total += len(parts[-1])
+                if total >= max_chars:
+                    return "\n".join(parts)[:max_chars]
+    return "\n".join(parts)[:max_chars]
 
 
 def extract_resume_text(filename: str, data: bytes, max_mb: float = 5.0) -> str:
@@ -90,9 +111,9 @@ def extract_resume_text(filename: str, data: bytes, max_mb: float = 5.0) -> str:
         raise ResumeParseError(f"The file is larger than {max_mb:g} MB.")
 
     if ext == "pdf":
-        text = _pdf_text(data)
+        text = _pdf_text(data, MAX_TEXT_CHARS)
     elif ext == "docx":
-        text = _docx_text(data)
+        text = _docx_text(data, MAX_TEXT_CHARS)
     else:
         text = _decode_text(data)
 

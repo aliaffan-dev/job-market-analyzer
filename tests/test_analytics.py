@@ -142,3 +142,28 @@ def test_jobs_over_time_and_remote(synthetic_db):
     assert kpis.jobs_over_time(synthetic_db, ALL)["jobs"].sum() == 16
     remote = kpis.remote_distribution(synthetic_db, ALL).set_index("work_mode")
     assert remote.loc["Remote", "jobs"] == 1
+
+
+def test_salary_values_support_all_group_columns(synthetic_db):
+    values = salary.salary_values(synthetic_db, ALL, "USD", salary.REPORTED_AND_ESTIMATED)
+    for group in salary.GROUP_COLUMNS:
+        assert group in values.columns
+        by_group = salary.salary_by_group(
+            synthetic_db, ALL, group, "USD", salary.REPORTED_AND_ESTIMATED, min_n=1
+        )
+        labels = salary.group_series(values, group).dropna()
+        assert not labels.empty
+        assert set(labels) == set(by_group["group"])
+
+
+def test_group_series_rejects_unknown_column(synthetic_db):
+    values = salary.salary_values(synthetic_db, ALL, "USD")
+    with pytest.raises(ValueError):
+        salary.group_series(values, "title")
+
+
+def test_group_series_normalises_boolean_and_preserves_na():
+    frame = pd.DataFrame({"is_remote": pd.Series([True, False, pd.NA], dtype="boolean")})
+    out = salary.group_series(frame, "is_remote")
+    assert out.iloc[:2].tolist() == ["true", "false"]
+    assert pd.isna(out.iloc[2])

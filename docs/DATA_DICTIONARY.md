@@ -79,8 +79,8 @@ pipeline version, processing steps, timestamp, sample parameters) and `quality_r
 | Annual amount reported | reported | amount | reported code, or `USD`/`inferred_from_country` for US postings, else `UNKNOWN` |
 | Hourly/daily/weekly/monthly amount | estimated | amount × 2080 / 260 / 52 / 12 | same rules |
 | Rate given but no amount | missing | null | `UNKNOWN` |
-| Amount without a pay period | invalid (“pay period unknown”) | null | — |
-| Non-positive amount, or annual value outside 5,000–2,000,000 for USD/EUR/GBP/CAD/AUD/CHF | invalid | kept for audit | — |
+| Amount without a pay period | invalid (“pay period unknown”) | null | same rules |
+| Non-positive amount, or annual value outside 5,000–2,000,000 for USD/EUR/GBP/CAD/AUD/CHF | invalid | kept for audit | same rules |
 
 Analytics use only `reported` (default) or `reported` + `estimated` (opt-in), always within one
 currency. `UNKNOWN` is never compared.

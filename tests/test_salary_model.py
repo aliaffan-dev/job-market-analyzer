@@ -82,3 +82,68 @@ def test_training_is_deterministic(synthetic_db):
     # Database rows come back in a fixed order, so CV folds are reproducible across runs.
     loaded = load_training_data(synthetic_db, "USD")
     assert loaded["job_id"].tolist() == sorted(loaded["job_id"].tolist())
+
+
+def test_fold_feature_selection_has_no_test_leakage(monkeypatch):
+    from jobscope.ml import salary_model as sm
+
+    data = _synthetic_training(n=250, seed=7)
+    # Give "leak_skill" 22 rows total, but fewer than 20 in at least one training fold.
+    for i in range(22):
+        data.at[i, "skills"] = set(data.at[i, "skills"]) | {"leak_skill"}
+
+    seen_skill_cols: list[list[str]] = []
+    real_build = sm._build_pipeline
+
+    def spy_build(skill_cols: list[str]):
+        seen_skill_cols.append(list(skill_cols))
+        return real_build(skill_cols)
+
+    monkeypatch.setattr(sm, "_build_pipeline", spy_build)
+    fitted = sm.train_salary_model(data, folds=5, seed=7)
+    fold_cols, final_cols = seen_skill_cols[:-1], seen_skill_cols[-1]
+    # Because 22 rows are spread across folds, each 80% training split has <= 19 on average
+    # (at least one fold must drop leak_skill), while the final model includes it (>= 20 total).
+    assert any("skill::leak_skill" not in cols for cols in fold_cols)
+    assert "skill::leak_skill" in final_cols
+    assert "leak_skill" in fitted.skill_ids
+    assert fitted.report.alpha > 0
+
+
+def test_available_categories_excludes_infrequent_collapsed():
+    data = _synthetic_training(n=220, seed=5)
+    data.loc[0:1, "role"] = "Rare Quantum Analyst"
+    data.loc[0:1, "employment_type_primary"] = "Temp work"
+    fitted = train_salary_model(data)
+    cats = fitted.available_categories()
+    assert "Rare Quantum Analyst" not in cats["role"]
+    assert "Temp work" not in cats["employment_type_primary"]
+    assert {"Data Analyst", "Data Scientist"} <= set(cats["role"])
+
+
+def test_coefficients_defensive_other_branch(model):
+    import types
+
+    prep = model.pipeline.named_steps["prep"]
+    orig_names = prep.get_feature_names_out
+
+    def patched_names():
+        names = orig_names().tolist()
+        names[0] = "cat__unmapped_feature"
+        return np.array(names)
+
+    model_copy = types.SimpleNamespace(
+        pipeline=types.SimpleNamespace(
+            named_steps={
+                "prep": types.SimpleNamespace(get_feature_names_out=patched_names),
+                "model": model.pipeline.named_steps["model"],
+            }
+        ),
+        skill_names=model.skill_names,
+    )
+    from jobscope.ml.salary_model import SalaryModel
+
+    coefs = SalaryModel.coefficients(model_copy)
+    assert "unmapped_feature" in set(coefs["feature"])
+    row = coefs.loc[coefs["feature"] == "unmapped_feature"].iloc[0]
+    assert row["group"] == "other"

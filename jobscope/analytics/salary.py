@@ -90,11 +90,22 @@ def salary_values(
     cte, params = salary_cte(flt, currency, statuses)
     return db.query(
         f"""{cte}
-        SELECT job_id, title, role, experience_level, country, us_state, is_remote,
+        SELECT job_id, title, role, experience_level, country, us_state, location,
+               employment_type_primary, is_remote, source_platform,
                salary_status, salary_period, salary_annual
         FROM s""",
         params,
     )
+
+
+def group_series(values: pd.DataFrame, group: str) -> pd.Series:
+    """Normalise a ``salary_values`` column to match ``salary_by_group`` string labels."""
+    if group not in GROUP_COLUMNS:
+        raise ValueError(f"Unsupported group column: {group}")
+    col = values[group]
+    if pd.api.types.is_bool_dtype(col) or group == "is_remote":
+        return col.astype("string").str.lower()
+    return col.astype("string")
 
 
 def salary_by_group(

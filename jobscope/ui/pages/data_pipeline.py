@@ -13,7 +13,7 @@ from jobscope.exceptions import JobScopeError
 from jobscope.services import datasets
 from jobscope.services.export import to_csv_bytes
 from jobscope.ui import state
-from jobscope.ui.components import fmt_int, kpi, page_setup
+from jobscope.ui.components import fmt_int, kpi, metadata, page_setup
 
 settings = get_settings()
 RESERVED = {settings.dataset["name"], f"{settings.dataset['name']}_sample"}
@@ -106,7 +106,7 @@ tab_current, tab_import, tab_schema = st.tabs(["Current dataset", "Import a CSV"
 
 with tab_current:
     if db is not None:
-        meta = db.metadata()
+        meta = metadata(db)
         prov = meta.get("provenance", {})
         if prov.get("source_kind") == "public_dataset":
             st.info(
@@ -167,6 +167,7 @@ with tab_import:
                 raise JobScopeError(
                     f"'{stem}' is reserved for the bundled dataset. Choose another name."
                 )
+            # Note: uploaded DuckDB files share data/processed/ across concurrent sessions.
             target = settings.path("processed_dir") / f"{stem}.duckdb"
             if target.exists() and not replace_existing:
                 raise JobScopeError(

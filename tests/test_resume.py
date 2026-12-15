@@ -107,3 +107,21 @@ def test_no_files_written_and_text_not_logged(monkeypatch, caplog):
         extract_resume_text("cv.docx", _docx_bytes(secret))
     assert "Secret Street" not in caplog.text
     assert "resume_text_extracted" in caplog.text
+
+
+def test_bounded_pdf_and_docx_extraction(monkeypatch):
+    from jobscope.nlp import resume
+
+    monkeypatch.setattr(resume, "MAX_TEXT_CHARS", 30)
+
+    # Multi-paragraph + table DOCX whose total length far exceeds 30 chars.
+    long_docx = _docx_bytes("Python SQL Tableau\n" + ("ExtraSkill " * 20))
+    doc_text = extract_resume_text("long.docx", long_docx)
+    assert len(doc_text) <= 30
+    assert doc_text.startswith("Python SQL Tableau")
+
+    # Multi-page PDF: only the first page(s) up to MAX_TEXT_CHARS should be extracted.
+    pdf_bytes = _minimal_pdf("Page1 Python SQL " + ("X" * 40))
+    pdf_text = extract_resume_text("long.pdf", pdf_bytes)
+    assert len(pdf_text) <= 30
+    assert pdf_text.startswith("Page1 Python SQL")

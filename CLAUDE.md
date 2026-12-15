@@ -1,7 +1,7 @@
 # CLAUDE.md — development instructions for JobScope
 
 ## Environment
-- Python **3.10** (developed on 3.10.11, Windows). Use the project venv: `.venv\Scripts\python` (Windows) / `.venv/bin/python`.
+- Python **3.11–3.12** (requires >=3.11; verified on 3.12.8, Windows). Use the project venv: `.venv\Scripts\python` (Windows) / `.venv/bin/python`.
 - Install: `pip install -r requirements-dev.txt`. Pins live in `requirements.txt`; update both together and re-run tests.
 - On Windows, always open text files with `encoding="utf-8"` (the default is cp1252 and breaks on non-ASCII).
 

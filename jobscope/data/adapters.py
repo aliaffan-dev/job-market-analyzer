@@ -35,15 +35,22 @@ def adapt_data_jobs(frame: pd.DataFrame) -> pd.DataFrame:
     The source provides averages (``salary_year_avg`` / ``salary_hour_avg``) and a
     ``salary_rate`` column; we keep the figure that corresponds to the stated rate.
     """
-    rate = frame["salary_rate"].astype("string").str.strip().str.lower()
+    raw_rate = frame["salary_rate"].astype("string").str.strip().str.lower()
+    rate = raw_rate.mask(raw_rate.isin(["", "nan", "none", "null", "n/a", "na"]))
     year_avg = pd.to_numeric(frame["salary_year_avg"], errors="coerce")
-    hour_avg = pd.to_numeric(frame.get("salary_hour_avg"), errors="coerce")
+    hour_col = frame.get("salary_hour_avg")
+    hour_avg = (
+        pd.to_numeric(hour_col, errors="coerce")
+        if hour_col is not None
+        else pd.Series(float("nan"), index=frame.index)
+    )
     amount = year_avg.where(rate.eq("year"))
     amount = amount.fillna(hour_avg.where(rate.eq("hour")))
-    # Rows where the stated rate has no value but some other avg column is filled: keep the
+    # Rows where the stated rate is missing but salary_year_avg is filled: keep the
     # annual figure (the source only computes year/hour averages).
-    amount = amount.fillna(year_avg)
-    rate = rate.mask(rate.isna() & year_avg.notna(), "year")
+    missing_rate = rate.isna()
+    amount = amount.fillna(year_avg.where(missing_rate))
+    rate = rate.mask(missing_rate & year_avg.notna(), "year")
 
     out = pd.DataFrame(
         {

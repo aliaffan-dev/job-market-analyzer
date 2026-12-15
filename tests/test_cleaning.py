@@ -291,3 +291,77 @@ def test_dates_parsed(dj, generic):
     assert jobs["posted_month"].min() == pd.Timestamp("2023-01-01")
     _, _, gstats = generic
     assert gstats.unparseable_dates == 1
+
+
+def test_data_jobs_non_year_rate_does_not_annualize_year_avg(taxonomy):
+    frame = pd.DataFrame(
+        {
+            "job_title_short": ["Data Analyst"] * 4,
+            "job_title": ["Analyst A", "Analyst B", "Analyst C", "Analyst D"],
+            "job_country": ["United States"] * 4,
+            "salary_rate": ["month", "week", "day", "hour"],
+            "salary_year_avg": ["90000", "90000", "90000", "90000"],
+            "salary_hour_avg": ["", "", "", ""],
+            "job_skills": ["['sql']"] * 4,
+        }
+    )
+    jobs, _, _ = _clean(frame, taxonomy)
+    assert (jobs["salary_status"] == "missing").all()
+    assert jobs["salary_annual"].isna().all()
+
+
+def test_data_jobs_whitespace_and_nan_rate_fall_back_to_year_avg(taxonomy):
+    frame = pd.DataFrame(
+        {
+            "job_title_short": ["Data Analyst"] * 4,
+            "job_title": ["Analyst 1", "Analyst 2", "Analyst 3", "Analyst 4"],
+            "job_country": ["United States"] * 4,
+            "salary_rate": ["   ", "nan", "NaN", "None"],
+            "salary_year_avg": ["95000", "105000", "", "115000"],
+            "job_skills": ["['sql']"] * 4,
+        }
+    )
+    jobs, _, _ = _clean(frame, taxonomy)
+    by_title = jobs.set_index("title")
+    for title, expected in [
+        ("Analyst 1", 95000.0),
+        ("Analyst 2", 105000.0),
+        ("Analyst 4", 115000.0),
+    ]:
+        assert by_title.loc[title, "salary_status"] == "reported"
+        assert by_title.loc[title, "salary_period"] == "year"
+        assert by_title.loc[title, "salary_annual"] == expected
+    assert by_title.loc["Analyst 3", "salary_status"] == "missing"
+    assert pd.isna(by_title.loc["Analyst 3", "salary_period"])
+
+
+@pytest.mark.parametrize(
+    ("is_remote_raw", "location", "expected"),
+    [
+        ("true", "Austin, TX", True),
+        ("true", "Not remote - Austin, TX", True),
+        ("false", "Remote", False),
+        ("false", "Hybrid / Remote - New York, NY", False),
+        ("", "Anywhere", True),
+        ("", "Remote", True),
+        ("", "Austin, TX (Remote)", True),
+        ("", "Hybrid / Remote - Austin, TX", True),
+        ("", "WFH", True),
+        ("", "Not remote", False),
+        ("", "Non-remote", False),
+        ("", "Non remote - Seattle, WA", False),
+        ("", "Not remote - New York, NY", False),
+        ("", "Berlin, Germany", False),
+        ("", None, False),
+    ],
+)
+def test_remote_precedence_and_negated_locations(taxonomy, is_remote_raw, location, expected):
+    frame = pd.DataFrame(
+        {
+            "title": ["Data Analyst"],
+            "is_remote": [is_remote_raw],
+            "location": [location],
+        }
+    )
+    jobs, _, _ = _clean(frame, taxonomy)
+    assert bool(jobs.loc[0, "is_remote"]) is expected

@@ -103,23 +103,24 @@ This is a transparent scoring rule, not a trained model.
 * **Features:** one-hot role, seniority, primary employment type, US state (15 most common, rest
   pooled); remote flag; indicators for up to 60 skills present in ≥ 20 training postings.
 * **Model:** `RidgeCV` (α chosen from 12 log-spaced values) on `log(salary)`.
-* **Evaluation:** 5-fold shuffled K-fold, out-of-fold predictions; baselines (overall median and
-  per-role median) are recomputed inside each fold from training rows only.
+* **Evaluation:** 5-fold shuffled K-fold, out-of-fold predictions; feature selection (top 60
+  skills with ≥ 20 postings, top 15 US states) and baselines (overall median and per-role median)
+  are recomputed inside each fold from training rows only.
 * **Uncertainty:** the displayed range is the 10th–90th percentile of out-of-fold
   `actual / predicted` ratios applied to the point estimate (empirical ~80 % interval).
 * **Explanation:** `exp(coef) − 1` = approximate % salary difference associated with a feature,
   other features fixed, relative to reference levels absorbed by the intercept.
 
-**Measured results (run on 2026-11-14):**
+**Measured results (re-evaluated 2026-12-15 with fold-internal feature selection):**
 
 | Dataset | n | Model | MAE | Median AE | R² |
 |---|---|---|---|---|---|
 | Full (775,252 postings) | 15,542 | Overall median | $35,963 | $29,150 | −0.022 |
 | | | Median per role | $30,470 | $22,500 | 0.188 |
-| | | **Ridge** | **$26,079** | **$19,215** | **0.389** |
+| | | **Ridge** | **$26,067** | **$19,227** | **0.389** |
 | 10 % sample (demo) | 1,556 | Overall median | $35,104 | $27,500 | −0.035 |
 | | | Median per role | $30,716 | $23,132 | 0.169 |
-| | | **Ridge** | **$27,323** | **$20,977** | **0.334** |
+| | | **Ridge** | **$27,279** | **$20,921** | **0.335** |
 
 Training rows are ordered by `job_id` and folds use a fixed seed, so these figures are
 reproducible for a given database and library versions (verified by repeated runs); the app

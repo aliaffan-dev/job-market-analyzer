@@ -86,6 +86,19 @@ class SalaryModel:
         lo_ratio, hi_ratio = self.report.residual_quantiles
         return {"estimate": point, "low": point * lo_ratio, "high": point * hi_ratio}
 
+    def available_categories(self) -> dict[str, list[str]]:
+        """Non-collapsed categories per categorical feature for UI selectors."""
+        encoder = self.pipeline.named_steps["prep"].named_transformers_["cat"]
+        infrequent_lists = getattr(encoder, "infrequent_categories_", [None] * len(CATEGORICAL))
+        result: dict[str, list[str]] = {}
+        for col, cats, infreq in zip(
+            CATEGORICAL, encoder.categories_, infrequent_lists, strict=True
+        ):
+            dropped = set(infreq) if infreq is not None else set()
+            kept = [str(v) for v in cats if v not in dropped]
+            result[col] = kept or [str(v) for v in cats]
+        return result
+
     def coefficients(self) -> pd.DataFrame:
         """Feature effects: approx. % change in salary associated with each feature."""
         prep: ColumnTransformer = self.pipeline.named_steps["prep"]
@@ -95,8 +108,11 @@ class SalaryModel:
         for name, coef in zip(names, model.coef_, strict=True):
             kind, _, value = name.partition("__")
             if kind == "cat":
-                column = next((c for c in CATEGORICAL if value.startswith(c + "_")), "other")
-                feature, group = value[len(column) + 1 :], column
+                column = next((c for c in CATEGORICAL if value.startswith(c + "_")), None)
+                if column is not None:
+                    feature, group = value[len(column) + 1 :], column
+                else:
+                    feature, group = value, "other"
             elif value.startswith("skill::"):
                 sid = value.removeprefix("skill::")
                 feature, group = self.skill_names.get(sid, sid), "skill"
@@ -157,6 +173,19 @@ def _build_pipeline(skill_cols: list[str]) -> Pipeline:
     return Pipeline([("prep", prep), ("model", RidgeCV(alphas=np.logspace(-2, 3, 12)))])
 
 
+def _select_features(train_df: pd.DataFrame) -> tuple[list[str], list[str]]:
+    """Select frequent skills and top US states using a training split only."""
+    skill_counts: dict[str, int] = {}
+    for skills in train_df["skills"]:
+        for s in skills:
+            skill_counts[s] = skill_counts.get(s, 0) + 1
+    skill_ids = [
+        s for s, n in sorted(skill_counts.items(), key=lambda kv: (-kv[1], kv[0])) if n >= 20
+    ][:TOP_SKILLS]
+    top_states = train_df["us_state"].dropna().value_counts().head(TOP_STATES).index.tolist()
+    return skill_ids, top_states
+
+
 def train_salary_model(
     data: pd.DataFrame,
     currency: str = "USD",
@@ -170,17 +199,6 @@ def train_salary_model(
             f"Only {len(data)} reported {currency} salaries are available — at least "
             f"{MIN_TRAINING_ROWS} are needed to train a meaningful model."
         )
-    skill_counts: dict[str, int] = {}
-    for skills in data["skills"]:
-        for s in skills:
-            skill_counts[s] = skill_counts.get(s, 0) + 1
-    skill_ids = [
-        s for s, n in sorted(skill_counts.items(), key=lambda kv: (-kv[1], kv[0])) if n >= 20
-    ][:TOP_SKILLS]
-    top_states = data["us_state"].dropna().value_counts().head(TOP_STATES).index.tolist()
-
-    features = feature_frame(data, skill_ids, top_states)
-    skill_cols = [f"skill::{s}" for s in skill_ids]
     y = np.log(data["salary_annual"].to_numpy(dtype=float))
     y_true = data["salary_annual"].to_numpy(dtype=float)
 
@@ -188,17 +206,20 @@ def train_salary_model(
     base_global = np.zeros(len(data))
     base_role = np.zeros(len(data))
     kfold = KFold(n_splits=folds, shuffle=True, random_state=seed)
-    for train_idx, test_idx in kfold.split(features):
-        pipe = _build_pipeline(skill_cols)
-        pipe.fit(features.iloc[train_idx], y[train_idx])
-        oof[test_idx] = np.exp(pipe.predict(features.iloc[test_idx]))
+    for train_idx, test_idx in kfold.split(data):
         train = data.iloc[train_idx]
+        test = data.iloc[test_idx]
+        fold_skills, fold_states = _select_features(train)
+        fold_skill_cols = [f"skill::{s}" for s in fold_skills]
+        train_features = feature_frame(train, fold_skills, fold_states)
+        test_features = feature_frame(test, fold_skills, fold_states)
+        pipe = _build_pipeline(fold_skill_cols)
+        pipe.fit(train_features, y[train_idx])
+        oof[test_idx] = np.exp(pipe.predict(test_features))
         global_median = float(train["salary_annual"].median())
         role_median = train.groupby("role")["salary_annual"].median()
         base_global[test_idx] = global_median
-        base_role[test_idx] = (
-            data.iloc[test_idx]["role"].map(role_median).fillna(global_median).to_numpy()
-        )
+        base_role[test_idx] = test["role"].map(role_median).fillna(global_median).to_numpy()
 
     def _metrics(pred: np.ndarray) -> dict[str, float]:
         return {
@@ -215,6 +236,9 @@ def train_salary_model(
         }
     ).T
     ratios = y_true / oof
+    skill_ids, top_states = _select_features(data)
+    features = feature_frame(data, skill_ids, top_states)
+    skill_cols = [f"skill::{s}" for s in skill_ids]
     final = _build_pipeline(skill_cols)
     final.fit(features, y)
     report = ModelReport(

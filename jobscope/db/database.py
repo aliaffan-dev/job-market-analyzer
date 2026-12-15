@@ -10,7 +10,9 @@ Each dataset is stored in its own DuckDB file under ``data/processed/`` with tab
 
 from __future__ import annotations
 
+import contextlib
 import json
+import logging
 import threading
 from pathlib import Path
 from typing import Any
@@ -92,9 +94,10 @@ def write_database(
         if path.exists():
             path.unlink()
         tmp.replace(path)
-    except duckdb.Error as exc:
+    except (duckdb.Error, OSError) as exc:
         if tmp.exists():
-            tmp.unlink()
+            with contextlib.suppress(OSError):
+                tmp.unlink()
         raise DatabaseError(f"Failed to write database {path.name}: {exc}") from exc
     log_event(
         logger, "database_written", path=str(path.name), jobs=len(jobs), job_skills=len(job_skills)
@@ -113,34 +116,49 @@ class Database:
             raise DatabaseError(f"Database not found: {path}")
         self.path = path
         self._lock = threading.Lock()
+        self._cond = threading.Condition(self._lock)
+        self._active_queries = 0
+        self._closed = False
+        self._con = self._connect(path)
+
+    @staticmethod
+    def _connect(path: Path) -> duckdb.DuckDBPyConnection:
+        if not path.exists():
+            raise DatabaseError(f"Database not found: {path}")
         try:
-            self._con = duckdb.connect(str(path), read_only=True)
+            con = duckdb.connect(str(path), read_only=True)
         except duckdb.Error as exc:
             raise DatabaseError(f"Could not open database {path.name}: {exc}") from exc
         tables = {
-            r[0]
-            for r in self._con.execute(
-                "SELECT table_name FROM information_schema.tables"
-            ).fetchall()
+            r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall()
         }
         missing = [t for t in REQUIRED_TABLES if t not in tables]
         if missing:
-            self._con.close()
+            con.close()
             raise DatabaseError(
                 f"{path.name} is not a JobScope database (missing: {', '.join(missing)})"
             )
+        return con
 
     def query(self, sql: str, params: list[Any] | dict[str, Any] | None = None) -> pd.DataFrame:
         """Run a parameterised query and return a DataFrame."""
-        with self._lock:
+        with self._cond:
+            if self._closed:
+                self._con = self._connect(self.path)
+                self._closed = False
+            self._active_queries += 1
             cursor = self._con.cursor()
         try:
             return cursor.execute(sql, params or []).df()
         except duckdb.Error as exc:
-            log_event(logger, "query_failed", 40, error=str(exc)[:300])
+            log_event(logger, "query_failed", logging.ERROR, error=str(exc)[:300])
             raise DatabaseError(f"Query failed: {exc}") from exc
         finally:
             cursor.close()
+            with self._cond:
+                self._active_queries -= 1
+                if self._active_queries == 0:
+                    self._cond.notify_all()
 
     def scalar(self, sql: str, params: list[Any] | None = None) -> Any:
         frame = self.query(sql, params)
@@ -151,4 +169,13 @@ class Database:
         return {k: json.loads(v) for k, v in zip(frame["key"], frame["value"], strict=True)}
 
     def close(self) -> None:
-        self._con.close()
+        with self._cond:
+            if self._active_queries > 0:
+                self._cond.wait(timeout=5.0)
+            if self._active_queries > 0:
+                raise DatabaseError(
+                    f"Database {self.path.name} is busy with an active query; please try again."
+                )
+            if not self._closed:
+                self._con.close()
+                self._closed = True

@@ -56,6 +56,16 @@ _EXPERIENCE_MAP = {
 _SKILL_SPLIT = re.compile(r"\s*[;|,]\s*")
 _QUOTED = re.compile(r"'([^']*)'|\"([^\"]*)\"")
 _WS = re.compile(r"\s+")
+_REMOTE_POS = re.compile(r"\b(?:remote|wfh|work\s+from\s+home)\b")
+_REMOTE_NEG = re.compile(r"\b(?:not|non|no)[\s\-]+(?:remote|wfh|work\s+from\s+home)\b")
+
+
+def _infer_remote_from_location(location: pd.Series) -> pd.Series:
+    """Infer remote status from location text, ignoring negated phrases."""
+    loc_lower = location.astype("string").str.strip().str.lower()
+    has_pos = loc_lower.isin(REMOTE_TOKENS) | loc_lower.str.contains(_REMOTE_POS, na=False)
+    has_neg = loc_lower.str.contains(_REMOTE_NEG, na=False)
+    return (has_pos & ~has_neg).fillna(False)
 
 
 @dataclass
@@ -220,11 +230,8 @@ def clean_jobs(
 
     # --- remote, employment, booleans ------------------------------------------------------
     remote = parse_bool(df["is_remote"])
-    loc_lower = df["location"].str.lower()
-    remote_from_loc = loc_lower.isin(REMOTE_TOKENS) | loc_lower.str.contains(
-        r"\bremote\b", regex=True, na=False
-    )
-    df["is_remote"] = remote.fillna(False) | remote_from_loc.fillna(False)
+    remote_from_loc = _infer_remote_from_location(df["location"])
+    df["is_remote"] = remote.fillna(remote_from_loc).fillna(False).astype(bool)
     df["employment_type"] = df["employment_type"].map(normalize_employment).astype("string")
     df["employment_type_primary"] = df["employment_type"].str.split(" and ").str[0]
     df["degree_mentioned"] = parse_bool(df["degree_mentioned"])

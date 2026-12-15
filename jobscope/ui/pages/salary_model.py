@@ -7,7 +7,7 @@ import streamlit as st
 
 from jobscope.data.geo import US_STATES
 from jobscope.exceptions import JobScopeError
-from jobscope.ml.salary_model import CATEGORICAL, SalaryModel, train_for_database
+from jobscope.ml.salary_model import SalaryModel, train_for_database
 from jobscope.ui import charts, state
 from jobscope.ui.components import (
     chart,
@@ -125,11 +125,7 @@ download(
 
 st.subheader("Estimate a salary")
 with st.form("estimator"):
-    levels = {c: [] for c in CATEGORICAL}
-    prep = model.pipeline.named_steps["prep"]
-    encoder = prep.named_transformers_["cat"]
-    for col, cats in zip(CATEGORICAL, encoder.categories_, strict=True):
-        levels[col] = [str(v) for v in cats]
+    levels = model.available_categories()
     f1, f2, f3 = st.columns(3)
     role = f1.selectbox("Role", levels["role"])
     level = f2.selectbox(

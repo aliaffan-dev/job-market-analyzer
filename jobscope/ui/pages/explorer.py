@@ -71,11 +71,12 @@ with st.container(border=True):
     )
     salary_range = None
     if use_salary:
+        max_salary = int(get_settings().salary["plausible_annual_max"])
         salary_range = st.slider(
             "Annual salary range (USD)",
             0,
-            500_000,
-            (0, 500_000),
+            max_salary,
+            (0, max_salary),
             step=5_000,
             key="explorer_range",
             format="$%d",

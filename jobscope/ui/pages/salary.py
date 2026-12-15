@@ -160,7 +160,7 @@ else:
     with right:
         order = enough.sort_values("median", ascending=False)["group"].head(12).tolist()
         if order:
-            subset = values.assign(group=values[group].astype(str))
+            subset = values.assign(group=salary.group_series(values, group))
             chart(
                 charts.box_by_group(
                     subset[subset["group"].isin(order)],

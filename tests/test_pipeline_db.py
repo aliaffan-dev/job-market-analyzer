@@ -136,3 +136,45 @@ def test_sql_injection_is_inert(synthetic_db):
 def test_without_resets_fields():
     flt = JobFilter(roles=("A",), countries=("B",))
     assert flt.without("roles") == JobFilter(countries=("B",))
+
+
+def test_close_allows_overwrite_and_reopens_safely(tmp_path, fixtures_dir):
+    db_path = tmp_path / "overwrite.duckdb"
+    run_file_pipeline(fixtures_dir / "synthetic_data_jobs.csv", db_path, {})
+    db = Database(db_path)
+    assert db.scalar("SELECT count(*) FROM jobs") == 16
+    db.close()
+    db.close()  # idempotent
+    run_file_pipeline(fixtures_dir / "synthetic_generic_multicurrency.csv", db_path, {})
+    assert db.scalar("SELECT count(*) FROM jobs") == 9
+    db.close()
+
+
+def test_write_database_wraps_oserror(tmp_path, fixtures_dir, monkeypatch):
+    from pathlib import Path
+
+    from jobscope.data.ingestion import read_table
+    from jobscope.data.pipeline import process_frame
+    from jobscope.db.database import write_database
+
+    raw = read_table(fixtures_dir / "synthetic_generic_multicurrency.csv")
+    result = process_frame(raw, {})
+    db_path = tmp_path / "locked.duckdb"
+
+    def fail_replace(self, target):
+        raise PermissionError("file in use")
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+    with pytest.raises(DatabaseError, match="Failed to write database"):
+        write_database(db_path, result.jobs, result.job_skills, result.skills, {})
+    assert not (tmp_path / "locked.building.duckdb").exists()
+
+
+def test_concurrent_queries_and_close(synthetic_db):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        counts = list(
+            pool.map(lambda _: synthetic_db.scalar("SELECT count(*) FROM jobs"), range(8))
+        )
+    assert counts == [16] * 8

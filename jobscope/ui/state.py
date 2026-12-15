@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib
+import threading
+import weakref
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -30,13 +32,18 @@ FILTER_KEYS = (
     "date_range",
 )
 _REMOTE_OPTIONS = {"any": "Any", "remote": "Remote only", "onsite": "Not remote"}
+_DB_REGISTRY_LOCK = threading.Lock()
+_OPEN_DBS: weakref.WeakSet[Database] = weakref.WeakSet()
 
 
 # ------------------------------------------------------------------ database access
 @st.cache_resource(show_spinner=False, max_entries=8)
 def _open_database(path: str, mtime: float) -> Database:
     del mtime  # part of the cache key: a rebuilt file gets a fresh connection
-    return Database(Path(path))
+    db = Database(Path(path))
+    with _DB_REGISTRY_LOCK:
+        _OPEN_DBS.add(db)
+    return db
 
 
 def _mtime(path: Path) -> float:
@@ -48,6 +55,11 @@ def _mtime(path: Path) -> float:
 
 def close_all_databases() -> None:
     """Release cached connections (needed before overwriting a database file on Windows)."""
+    with _DB_REGISTRY_LOCK:
+        dbs = list(_OPEN_DBS)
+        _OPEN_DBS.clear()
+    for db in dbs:
+        db.close()
     _open_database.clear()
     cached_query.clear()
 

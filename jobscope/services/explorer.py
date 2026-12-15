@@ -81,7 +81,9 @@ def search_jobs(
             candidates["title"].fillna("") + " " + candidates["skills_text"].fillna("")
         ).tolist()
         candidates["relevance"] = rank_documents(relevance_query, docs).round(4)
-        ordered = candidates.sort_values(["relevance", "posted_date"], ascending=[False, False])
+        ordered = candidates.sort_values(
+            ["relevance", "posted_date", "job_id"], ascending=[False, False, True]
+        )
         start = (page - 1) * page_size
         return SearchResult(
             ordered.iloc[start : start + page_size].reset_index(drop=True),

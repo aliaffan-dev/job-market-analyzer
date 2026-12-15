@@ -137,7 +137,7 @@ def histogram(
     for i, (label, value) in enumerate((markers or {}).items()):
         fig.add_vline(
             x=value,
-            line={"width": 2, "dash": "dash", "color": SERIES[1 + i]},
+            line={"width": 2, "dash": "dash", "color": SERIES[(1 + i) % len(SERIES)]},
             annotation_text=f"{label}: {value:,.0f}",
             annotation_position="top left" if i % 2 == 0 else "top right",
             annotation_yshift=-14 * i,

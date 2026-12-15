@@ -114,11 +114,17 @@ def ranking_table(matches: list[RoleMatch]) -> pd.DataFrame:
 
 
 def fully_qualified_share(
-    db: Database, flt: JobFilter, role: str, user_skills: list[str]
+    db: Database,
+    flt: JobFilter,
+    role: str,
+    user_skills: list[str] | tuple[str, ...],
+    exclude_low_quality: bool = True,
 ) -> tuple[int, int]:
     """(postings where the user has every listed skill, postings with skills) for a role."""
     scoped = flt.without("roles", "required_skills")
     cte, params = scoped.cte()
+    quality_join = "JOIN skills s USING (skill_id)" if exclude_low_quality else ""
+    quality_filter = "AND NOT s.low_quality" if exclude_low_quality else ""
     if user_skills:
         placeholders = ", ".join("?" for _ in user_skills)
         lacking = f"js.skill_id NOT IN ({placeholders})"
@@ -126,9 +132,19 @@ def fully_qualified_share(
         lacking = "TRUE"
     row = db.query(
         f"""{cte},
-        r AS (SELECT job_id FROM f WHERE role = ? AND skill_count > 0),
+        r AS (
+            SELECT DISTINCT js.job_id
+            FROM f
+            JOIN job_skills js ON js.job_id = f.job_id
+            {quality_join}
+            WHERE f.role = ? {quality_filter}
+        ),
         lacking AS (
-            SELECT DISTINCT js.job_id FROM job_skills js JOIN r USING (job_id) WHERE {lacking}
+            SELECT DISTINCT js.job_id
+            FROM job_skills js
+            JOIN r USING (job_id)
+            {quality_join}
+            WHERE {lacking} {quality_filter}
         )
         SELECT (SELECT count(*) FROM r) - (SELECT count(*) FROM lacking) AS qualified,
                (SELECT count(*) FROM r) AS total""",

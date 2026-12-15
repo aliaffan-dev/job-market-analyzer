@@ -124,14 +124,24 @@ contents (95 files) listed for owner review; raw CSV, DuckDB files, `.venv`, `.e
 - Run the test suite on Python 3.11 (only 3.10 tested locally) — e.g. a GitHub Actions matrix.
 - Dark-mode-specific chart steps.
 
-## Phase 9 — Negation handling in skill extraction (2026-11-14, not yet committed)
-- New `jobscope/nlp/negation.py`: clause-scoped, NegEx-style rules. A cue before a skill ("no",
-  "never", "n't"...) or a "not required" cue after it negates the skill. Scope ends at clause
-  breaks (punctuation, spaced dashes, contrast words) and at connectors that don't join two skills.
-- `extractor.py`: negation runs after matching; negated mentions move to `ExtractionResult.negated`
-  (with cue and direction). `matches`, `skill_ids` and `summary()` keep their meaning
-  (affirmed mentions only), so the Skill gap page needs no change. `detect_negation=False` restores
-  the old output.
-- Found by scanning all 233,955 real job titles and fixed: over-negation across " - " separators
-  ("no C2C - ... Spark") and "/" lists ("No Exp/VBA/SQL"). Scan now finds 0 negated titles.
-- Tests: new `tests/test_negation.py`; existing extractor tests unchanged and passing.
+## Phase 9 — Negation handling, CI & DevContainer (committed)
+- `3b6977f`: Added `.devcontainer/devcontainer.json`.
+- `6f9fec6`: Recorded Streamlit Community Cloud deployment and live URL in `README.md`.
+- `c17bf3f`: Added `.github/workflows/ci.yml` (Ruff lint/format check + pytest matrix).
+- `4f5540e`: Added `jobscope/nlp/negation.py` (clause-scoped, NegEx-style rules integrated into `extractor.py`) and `tests/test_negation.py`.
+- `dc8210b`: Updated `README.md` test count (275 tests).
+
+## Phase 10 — Code Quality Audit Remediation (2026-12-15, uncommitted)
+- **Audit Phase 1 (High severity):**
+  - Fixed `Salary intelligence` (`jobscope/analytics/salary.py`, `jobscope/ui/pages/salary.py`) `KeyError` on `location`, `employment_type_primary`, and `source_platform` groupings, plus `is_remote` boolean label casing mismatch (`"true"`/`"false"` vs `"True"`/`"False"`).
+  - Fixed `adapt_data_jobs` (`jobscope/data/adapters.py`) unconditional `salary_year_avg` fallback and whitespace/`"nan"` `salary_rate` normalization.
+- **Audit Phase 2 (Medium severity):**
+  - Hardened `Database` connection lifecycle (`jobscope/db/database.py`, `jobscope/ui/state.py`, `jobscope/ui/pages/data_pipeline.py`) with `Condition`-guarded close/lazy-reopen, `OSError` wrapping, `WeakSet` tracking, and cached metadata reads (shared `data/processed/` upload directory remains documented for single-user/demo scope).
+  - Eliminated CV feature-selection leakage in `train_salary_model` (`jobscope/ml/salary_model.py`) by selecting top skills and states inside each training fold.
+  - Added CSV formula-injection neutralization for string columns (`jobscope/services/export.py`), restored default Streamlit XSRF/CORS in `.devcontainer/devcontainer.json`, aligned `fully_qualified_share` `low_quality` exclusion (`jobscope/services/skill_gap.py`), bounded PDF/DOCX extraction (`jobscope/nlp/resume.py`), and added `AppTest` coverage for trained salary model and dataset import/replace.
+- **Audit Phase 3 (Low severity & CI/Packaging M8):**
+  - Enforced explicit `is_remote` precedence and negated-location handling (`jobscope/data/cleaning.py`), configured Explorer USD slider max from `plausible_annual_max` and added `job_id` relevance tie-breaker (`jobscope/ui/pages/explorer.py`, `jobscope/services/explorer.py`), exposed `SalaryModel.available_categories()` filtering infrequent-collapsed categories and fixed `"other"` coefficient slicing + `charts.histogram` marker indexing (`jobscope/ml/salary_model.py`, `jobscope/ui/pages/salary_model.py`, `jobscope/ui/charts.py`).
+  - Completed `pyproject.toml` (`[build-system]` requiring `setuptools>=77`, SPDX `license = "MIT"`, `dynamic = ["dependencies"]` from `requirements.txt`, `requires-python = ">=3.11,<3.13"`), `MANIFEST.in`, pinned GitHub Actions to commit SHAs with `persist-credentials: false`, updated CI matrix to Python `3.11`–`3.12`, added `pypa/gh-action-pip-audit` CI job, `.github/dependabot.yml`, and `pytest-cov==7.1.0` (`--cov-fail-under=90`).
+  - Remediated 42 transitive Pillow `12.3.0` advisories by upgrading `streamlit` (`1.65.0` → `1.68.0`) and pinning `pillow==13.0.0` (verified 0 `pip-audit` vulnerabilities).
+  - Updated `docs/DATA_DICTIONARY.md`, `docs/METHODS.md` (re-measured post-M2 metrics), `README.md`, and `DEVELOPMENT_LOG.md`.
+  - Deferred: Finding 11 (`skill_salary_premium` correlated subquery optimization).
